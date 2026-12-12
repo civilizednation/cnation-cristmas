@@ -38,6 +38,8 @@ h1 em{font-style:normal;color:#f1ca9d}
 .toolbar-sparkle{color:#d39d76;font-size:17px}
 .actions{display:flex;align-items:center;gap:28px}
 .actions button{border:0;cursor:pointer;color:#d5b9a8;background:transparent;white-space:nowrap;transition:color .2s,background .2s,transform .2s}
+.actions a{color:#d5b9a8;text-decoration:none;white-space:nowrap;transition:color .2s,transform .2s}
+.actions a:hover{color:white;transform:translateY(-1px)}
 .actions button:hover{color:white;transform:translateY(-1px)}
 .text-button{display:flex;align-items:center;gap:8px;padding:10px 0;font-family:'Noto Sans KR',sans-serif;font-size:11px}
 .text-button span{font-family:'DM Sans',sans-serif;font-size:20px;font-weight:400;line-height:0}
@@ -46,4 +48,4 @@ h1 em{font-style:normal;color:#f1ca9d}
 .download-button:hover{background:#b84c3780!important}
 .download-button span{font-family:'DM Sans',sans-serif;font-size:18px;line-height:12px}
 @media(max-width:850px){body{overflow:auto}.app-shell{min-height:100svh}.topbar{height:68px}.showcase{display:flex;flex-direction:column;align-items:stretch;padding-top:42px}.copy{margin:0;max-width:none}.copy h1{font-size:clamp(58px,13vw,86px);margin:18px 0 14px}.copy p{max-width:390px;font-size:12px;line-height:1.8}.copy-rule,.details{display:none}.viewer-wrap{height:58svh;min-height:410px;margin:-35px -28px -20px}.viewer-caption{right:30px;top:50px}.toolbar{height:auto;min-height:86px;padding-top:15px;padding-bottom:15px;gap:14px;flex-wrap:wrap}.toolbar-info{display:none}.actions{gap:15px;width:100%;justify-content:space-between}.text-button{font-size:10px}.download-button{font-size:10px;padding:10px!important}.viewer-hint{bottom:28px}}
-@media(max-width:480px){.edition{display:none}.showcase{padding-top:28px}.viewer-wrap{height:55svh;min-height:370px;margin-top:-20px}.viewer-caption{display:none}.toolbar{padding-left:20px;padding-right:20px}.actions{gap:8px}.text-button span{font-size:17px}.download-button{gap:7px}}
+@media(max-width:480px){.edition{display:none}.actions a{display:none}.showcase{padding-top:28px}.viewer-wrap{height:55svh;min-height:370px;margin-top:-20px}.viewer-caption{display:none}.toolbar{padding-left:20px;padding-right:20px}.actions{gap:8px}.text-button span{font-size:17px}.download-button{gap:7px}}

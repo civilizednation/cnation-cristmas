@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>산타 산책 위젯 데모</title>
+    <style>
+      body{margin:0;min-height:100svh;font-family:system-ui,'Noto Sans KR',sans-serif;background:#f6f3ef;color:#2b2420}
+      header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;background:#fff;border-bottom:1px solid #e7e0d8}
+      header b{letter-spacing:.08em}
+      main{max-width:760px;margin:40px auto;padding:0 24px 200px}
+      .card{background:#fff;border:1px solid #e7e0d8;border-radius:14px;padding:22px 24px;margin-bottom:18px}
+      code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+      pre{background:#2b2420;color:#f6e9dc;padding:16px;border-radius:10px;overflow:auto;white-space:pre-wrap}
+      .controls{display:flex;gap:10px;flex-wrap:wrap}
+      button{font:inherit;border:1px solid #d6c9bc;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+      button:hover{background:#faf5ef}
+      a{color:#b8321f}
+    </style>
+  </head>
+  <body>
+    <header><b>MY APP</b><a href="./">← 3D 피규어 보기</a></header>
+    <main>
+      <div class="card">
+        <h2>산타가 내 앱 위를 걸어다녀요 🎅</h2>
+        <p>화면 아래쪽을 보세요. 작은 산타가 천천히 걸어다니다가 가장자리에서 돌아서고, 가끔 멈춰서 화면을 바라봅니다. 산타는 클릭을 가로채지 않으니 아래 버튼도 그대로 눌러집니다.</p>
+        <div class="controls">
+          <button data-size="80">작게 (80px)</button>
+          <button data-size="120">보통 (120px)</button>
+          <button data-size="180">크게 (180px)</button>
+          <button id="toggle">일시정지</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>내 앱에 넣는 방법</h3>
+        <p>HTML의 <code>&lt;/body&gt;</code> 앞에 한 줄만 추가하면 됩니다.</p>
+        <pre>&lt;script src="https://civilizednation.github.io/cnation-cristmas/santa-walker.js"
+        data-size="110" data-bottom="0" data-speed="1"&gt;&lt;/script&gt;</pre>
+      </div>
+    </main>
+    <script type="module">
+      import { mountSantaWalker } from './src/walker.js';
+      let walker = mountSantaWalker({ size: 120 });
+      let paused = false;
+      document.querySelectorAll('[data-size]').forEach(button => button.addEventListener('click', () => {
+        walker.destroy();
+        walker = mountSantaWalker({ size: Number(button.dataset.size) });
+        paused = false;
+        document.querySelector('#toggle').textContent = '일시정지';
+      }));
+      document.querySelector('#toggle').addEventListener('click', e => {
+        paused = !paused;
+        paused ? walker.pause() : walker.resume();
+        e.currentTarget.textContent = paused ? '다시 걷기' : '일시정지';
+      });
+    </script>
+  </body>
+</html>
