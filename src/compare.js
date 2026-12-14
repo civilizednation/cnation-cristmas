@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSanta } from './santa/createSanta.js';
 import { createWalkAnimator } from './santa/walk.js';
+import { PRESETS } from './three/quality.js';
 import './compare.css';
 
 // Side-by-side comparison of the showcase Santa and a game-ready build.
@@ -86,7 +87,7 @@ function createSide(key) {
 const sides = [createSide('a'), createSide('b')];
 
 function buildOptions(side) {
-  if (side.key === 'a') return { shadows: true, detail: 'high', material: 'physical', merge: false };
+  if (side.key === 'a') return { shadows: true, ...PRESETS.showcase };
   return { shadows: settings.shadow, detail: settings.detail, material: settings.material, merge: settings.merge };
 }
 

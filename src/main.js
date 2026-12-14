@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { createSanta } from './santa/createSanta.js';
 import { createWalkAnimator } from './santa/walk.js';
+import { PRESETS } from './three/quality.js';
 import './style.css';
 
 const viewer = document.querySelector('#viewer');
@@ -24,7 +25,9 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.7;
 
-const santa = createSanta();
+// Game preset (low · standard · merged): looked identical to the showcase build
+// in the side-by-side comparison at a tenth of the cost.
+const santa = createSanta(PRESETS.game);
 scene.add(santa);
 const walker = createWalkAnimator(santa);
 

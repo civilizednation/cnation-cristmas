@@ -5,12 +5,23 @@ cnation-cristmas의 산타 실험에서 나온 결론을 기준으로 정리했�
 
 > **핵심 결론**
 > 산타를 삼각형 96,308개 / 그리기 호출 45회 / 재질 11개에서
-> **9,332개 / 6회 / 1개로 줄였는데(-90%)**, 실제 화면에서는 원본과 구분이 거의 안 됐다.
+> **9,392개 / 6회 / 1개로 줄였는데(-90%)**, 실제 화면에서는 원본과 구분이 거의 안 됐다.
 > 부드러운 느낌은 폴리곤 수가 아니라 **부드러운 법선 + 둥근 기본 도형 + 환경광 + 톤매핑**에서 나온다.
 > 그러므로 처음부터 "낮음" 설정으로 만들고, 필요한 곳만 올린다.
 
 비교 페이지: https://civilizednation.github.io/cnation-cristmas/compare.html
+품질 기준 파일: **`src/three/quality.js`** (분할 수 프리셋 · PRESETS · 기본값, 숫자는 여기에만)
 참고 구현: `src/santa/createSanta.js` (detail · material · merge 옵션)
+
+### 품질 기준이 지켜지는 3단계 구조
+
+| 위치 | 내용 | 역할 |
+|---|---|---|
+| `CLAUDE.md` | "Three.js 작업 시 이 지침서를 따른다" | AI가 세션 시작 때 자동으로 읽음 → **새 파일을 만들 때**도 적용 |
+| `src/three/quality.js` | 분할 수 표(`DETAIL`), 프리셋(`PRESETS`), 기본값 | 모든 모델이 여기서만 값을 가져옴 → **기준이 한 곳에만** 있음 |
+| 각 모델 파일 상단 주석 | "quality.js 프리셋만 사용, 숫자 직접 입력 금지" | 그 파일을 **고치는** 사람·AI가 바로 알 수 있음 |
+
+다른 프로젝트에 적용할 때는 `quality.js`와 이 지침서를 복사하고 `CLAUDE.md`에 한 줄을 넣는다.
 
 ---
 
@@ -31,26 +42,53 @@ cnation-cristmas의 산타 실험에서 나온 결론을 기준으로 정리했�
 
 | 설정 | 삼각형 | 호출 | 재질 |
 |---|---|---|---|
-| 원본 (high · physical · 합치기 X) | 96,308 | 45 | 11 |
-| 중간 (medium · standard · 합치기) | 24,068 | 6 | 1 |
-| **낮음 (low · standard · 합치기) ← 기본값** | **9,332** | **6** | **1** |
+| `PRESETS.showcase` (high · physical · 합치기 X) | 96,308 | 45 | 11 |
+| `PRESETS.hero` (medium · standard · 합치기) | 24,196 | 6 | 1 |
+| **`PRESETS.game` (low · standard · 합치기) ← 기본값** | **9,392** | **6** | **1** |
 
-산타 30명을 띄우면 화면 전체 삼각형이 원본은 5,778,540개, 낮음 설정은 280,020개다.
+산타 30명을 띄우면 화면 전체 삼각형이 원본은 약 578만 개, game 프리셋은 약 28만 개다.
 
 ---
 
 ## 2. 모델링 규칙
 
-### 2-1. 분할 수는 "낮음"부터 시작
-둥근 도형의 분할 수를 아래 프리셋 중 하나로 고정해서 씁니다. 숫자를 그때그때 정하지 않습니다.
+### 2-1. 분할 수는 `quality.js`에서만 가져온다 ("낮음"부터 시작)
+모델 파일에 분할 숫자를 직접 쓰지 않습니다. `src/three/quality.js`의 표에서 가져옵니다.
 
 ```js
+// src/three/quality.js
 export const DETAIL = {
-  high:   { sphere: [40, 28], lathe: 64, tubeRadial: 12, tube: 96, curve: 12, bevel: 4 }, // 쇼케이스 클로즈업 전용
-  medium: { sphere: [20, 14], lathe: 28, tubeRadial: 8,  tube: 48, curve: 6,  bevel: 3 },
-  low:    { sphere: [12, 9],  lathe: 16, tubeRadial: 6,  tube: 28, curve: 4,  bevel: 2 }, // 기본값
+  high:   { sphere: [40, 28], lathe: 64, tubeRadial: 12, tubeRing: 96, sweep: [96, 36], curve: 12, bevel: 4 },
+  medium: { sphere: [20, 14], lathe: 28, tubeRadial: 8,  tubeRing: 48, sweep: [40, 18], curve: 6,  bevel: 3 },
+  low:    { sphere: [12, 9],  lathe: 16, tubeRadial: 6,  tubeRing: 28, sweep: [24, 12], curve: 4,  bevel: 2 },
 };
+export const PRESETS = {
+  game:     { detail: 'low',    material: 'standard', merge: true  }, // 기본값: 게임·위젯·여러 개
+  hero:     { detail: 'medium', material: 'standard', merge: true  }, // 화면을 크게 차지하는 캐릭터
+  showcase: { detail: 'high',   material: 'physical', merge: false }, // 원본 비교용 · 꼭 필요한 클로즈업만
+};
+export const DEFAULT_QUALITY = PRESETS.game;
 ```
+
+모델 파일은 이렇게 시작한다:
+
+```js
+// 품질 기준: 분할 수·재질·합치기는 src/three/quality.js의 프리셋만 사용한다 (숫자 직접 입력 금지).
+// 기본값은 PRESETS.game (low · standard · merge). 예산과 규칙: docs/threejs-optimization-guide.md
+import { DEFAULT_QUALITY, detailFor } from '../three/quality.js';
+
+export function createGoblin({ detail = DEFAULT_QUALITY.detail, material = DEFAULT_QUALITY.material,
+                               merge = DEFAULT_QUALITY.merge, shadows = false } = {}) {
+  const d = detailFor(detail);
+  const sphere = new THREE.SphereGeometry(1, ...d.sphere);
+  // ...
+}
+// 사용: createGoblin()  /  createGoblin(PRESETS.hero)  /  createGoblin(PRESETS.showcase)
+```
+
+- 표에 없는 종류의 도형이 필요하면 **`quality.js`에 키를 추가**한다 (세 단계 모두 값 지정).
+- 클로즈업 페이지도 먼저 `game`으로 만든다. 산타 쇼케이스 페이지도 비교 결과 차이가 없어서 `game`을 쓴다.
+  `showcase`는 비교 기준이 필요하거나 실제로 차이가 보일 때만 쓴다.
 
 - 구(Sphere) `12×9`도 법선이 부드러우면 둥글게 보인다. 각져 보이는 곳은 **윤곽(실루엣)**뿐이다.
 - 실루엣이 크게 보이는 부위(모자 테두리, 머리 윤곽)만 한 단계 올린다.
@@ -216,7 +254,9 @@ texture?.dispose(); renderer.dispose(); // 위젯을 완전히 없앨 때
 Three.js로 캐릭터·소품·맵을 만들거나 고칠 때:
 
 1. 이 지침서의 **1장 예산**을 먼저 확인하고, 그 안에서 설계한다.
-2. 모델 생성 함수는 처음부터 `detail` · `material` · `merge` 옵션을 받게 만들고, **기본값은 `low` · `standard` · `merge: true`**로 한다. `high` · `physical`은 쇼케이스 클로즈업에서만 쓴다.
+2. 모델 생성 함수는 처음부터 `detail` · `material` · `merge` 옵션을 받게 만들고, 기본값은 **`DEFAULT_QUALITY`(= `PRESETS.game`)**에서 가져온다. 분할 숫자는 **`src/three/quality.js`에서만** 가져오고 모델 파일에 직접 쓰지 않는다. `PRESETS.showcase`는 클로즈업 1개에서만 쓴다.
+   - 프로젝트에 `quality.js`가 없으면 이 레포의 `src/three/quality.js`를 복사해서 먼저 만든다.
+   - 모델 파일 상단에는 2-1의 두 줄 주석을 넣는다.
 3. 움직이는 부위는 피벗 그룹으로 나누고, 부위 이름으로 찾는 헬퍼(`getXxxParts`)를 함께 만든다.
 4. 같은 것을 여러 개 띄우면 `clone()` 또는 `InstancedMesh`를 쓴다. 재질·지오메트리를 새로 만들지 않는다.
 5. 실시간 그림자 대신 블롭 그림자를 기본으로 한다.

@@ -1,5 +1,8 @@
+// 품질 기준: 분할 수·재질·합치기는 src/three/quality.js의 프리셋만 사용한다 (숫자 직접 입력 금지).
+// 기본값은 PRESETS.game (low · standard · merge). 예산과 규칙: docs/threejs-optimization-guide.md
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DEFAULT_QUALITY, detailFor } from '../three/quality.js';
 
 // Builds the little Santa as an articulated hierarchy so it can be animated:
 //
@@ -12,16 +15,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Every coordinate below is written in root space (the rest pose) and converted
 // to the parent's local space by `attach`, so parts can be tuned in one frame.
 //
-// Options let the same model be built for a close-up showcase or for a game:
+// Options (see PRESETS in quality.js) let the same model be built for a game or
+// for a close-up showcase:
 //   detail:   'high' | 'medium' | 'low'   – how finely curved surfaces are split
 //   material: 'physical' | 'standard'     – clear-coated toy gloss, or cheaper PBR
 //   merge:    true                        – one mesh (draw call) per moving part
-
-export const DETAIL = {
-  high: { sphere: [40, 28], lathe: 64, tubeRadial: 12, belt: 96, brim: 128, hat: [96, 36], curve: 12, bevel: 4 },
-  medium: { sphere: [20, 14], lathe: 28, tubeRadial: 8, belt: 48, brim: 56, hat: [40, 18], curve: 6, bevel: 3 },
-  low: { sphere: [12, 9], lathe: 16, tubeRadial: 6, belt: 28, brim: 32, hat: [24, 12], curve: 4, bevel: 2 },
-};
 
 const PART_NAMES = {
   body: 'Body', head: 'Head', leftArm: 'Left arm', rightArm: 'Right arm', leftFoot: 'Left foot', rightFoot: 'Right foot',
@@ -136,8 +134,13 @@ function createHatGeometry([rings, sides]) {
   return { geometry, tip: curve.getPointAt(1) };
 }
 
-export function createSanta({ shadows = true, detail = 'high', material = 'physical', merge = false } = {}) {
-  const d = DETAIL[detail] || DETAIL.high;
+export function createSanta({
+  shadows = true,
+  detail = DEFAULT_QUALITY.detail,
+  material = DEFAULT_QUALITY.material,
+  merge = DEFAULT_QUALITY.merge,
+} = {}) {
+  const d = detailFor(detail);
   const m = createMaterials(material);
   const origins = new WeakMap();
   const sphere = new THREE.SphereGeometry(1, d.sphere[0], d.sphere[1]);
@@ -217,7 +220,7 @@ export function createSanta({ shadows = true, detail = 'high', material = 'physi
     const a = (i / 48) * Math.PI * 2;
     beltPath.push([1.096 * Math.cos(a), 0.87, 0.825 * Math.sin(a)]);
   }
-  ring('Black belt', beltPath, 0.105, m.belt, body, d.belt);
+  ring('Black belt', beltPath, 0.105, m.belt, body, d.tubeRing);
 
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.47, 0.08), m.gold);
   buckle.name = 'Golden belt buckle';
@@ -285,7 +288,7 @@ export function createSanta({ shadows = true, detail = 'high', material = 'physi
   ellipsoid('Cherry red nose', m.brightRed, [0, 2.45, 1.0], [0.17, 0.16, 0.16], head);
 
   // ── Hat ─────────────────────────────────────────────────────────────────
-  const hat = createHatGeometry(d.hat);
+  const hat = createHatGeometry(d.sweep);
   absoluteMesh('Floppy red Santa hat', hat.geometry, m.brightRed, head);
 
   const brimPath = [];
@@ -293,7 +296,7 @@ export function createSanta({ shadows = true, detail = 'high', material = 'physi
     const a = (i / 64) * Math.PI * 2;
     brimPath.push([0.8 * Math.cos(a), 3.0 - 0.05 * Math.cos(a), 0.585 * Math.sin(a) + 0.03]);
   }
-  ring('Thick white hat brim', brimPath, 0.205, m.fur, head, d.brim);
+  ring('Thick white hat brim', brimPath, 0.205, m.fur, head, Math.round(d.tubeRing * 4 / 3)); // wider ring
   ellipsoid('Fluffy hat pompom', m.fur, [hat.tip.x + 0.03, hat.tip.y - 0.07, hat.tip.z], [0.27, 0.26, 0.27], head);
 
   if (merge) {
