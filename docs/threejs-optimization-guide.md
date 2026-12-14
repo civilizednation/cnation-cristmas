@@ -9,7 +9,6 @@ cnation-cristmas의 산타 실험에서 나온 결론을 기준으로 정리했�
 > 부드러운 느낌은 폴리곤 수가 아니라 **부드러운 법선 + 둥근 기본 도형 + 환경광 + 톤매핑**에서 나온다.
 > 그러므로 처음부터 "낮음" 설정으로 만들고, 필요한 곳만 올린다.
 
-비교 페이지: https://civilizednation.github.io/cnation-cristmas/compare.html
 품질 기준 파일: **`src/three/quality.js`** (분할 수 프리셋 · PRESETS · 기본값, 숫자는 여기에만)
 참고 구현: `src/santa/createSanta.js` (detail · material · merge 옵션)
 
@@ -243,7 +242,7 @@ texture?.dispose(); renderer.dispose(); // 위젯을 완전히 없앨 때
 
 1. **숫자 확인** — 렌더 후 `renderer.info.render.triangles`, `renderer.info.render.calls`를 출력해 1장의 예산과 비교한다.
 2. **눈으로 확인** — 정면·측면·뒤·위 4방향 스크린샷. 떠 있는 조각, 뚫린 면, 각진 실루엣을 찾는다.
-3. **비교 확인** — 원본(high)과 최적화본을 나란히 띄워 본다 (`compare.html` 방식: 카메라 공유, 한쪽씩 부하 테스트).
+3. **비교 확인** — 원본(`PRESETS.showcase`)과 최적화본을 같은 카메라로 나란히 띄워 비교한다.
 4. **실기기 확인** — fps는 반드시 **실제 휴대폰**에서 잰다. 클라우드·헤드리스 환경은 GPU가 없어서 fps가 의미 없다.
 5. 결과를 커밋 메시지나 README에 삼각형 · 호출 · 재질 수로 남긴다.
 
