@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1c0b09" />
+    <title>산타 최적화 비교</title>
+  </head>
+  <body>
+    <div class="compare-app">
+      <header class="bar">
+        <a class="back" href="./">← 피규어</a>
+        <h1>원본 vs 게임용 최적화</h1>
+        <div class="fps"><b id="fps">–</b> fps</div>
+      </header>
+
+      <div class="stage">
+        <canvas id="stage"></canvas>
+        <section class="panel panel-a" aria-label="원본 통계">
+          <h2><span class="dot dot-a"></span>원본 (현재)</h2>
+          <dl id="stats-a"></dl>
+        </section>
+        <section class="panel panel-b" aria-label="최적화 통계">
+          <h2><span class="dot dot-b"></span>최적화</h2>
+          <dl id="stats-b"></dl>
+        </section>
+        <div class="divider"></div>
+        <div class="result" id="result" hidden></div>
+      </div>
+
+      <footer class="controls">
+        <div class="group">
+          <span class="label">산타 수</span>
+          <div class="seg" id="count">
+            <button data-v="1" aria-pressed="true">1</button>
+            <button data-v="10">10</button>
+            <button data-v="30">30</button>
+            <button data-v="60">60</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">걷기</span>
+          <div class="seg" id="walk">
+            <button data-v="on" aria-pressed="true">켜기</button>
+            <button data-v="off">끄기</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">최적화 · 분할 수</span>
+          <div class="seg" id="detail">
+            <button data-v="high">높음</button>
+            <button data-v="medium">중간</button>
+            <button data-v="low" aria-pressed="true">낮음</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">최적화 · 재질</span>
+          <div class="seg" id="material">
+            <button data-v="physical">Physical</button>
+            <button data-v="standard" aria-pressed="true">Standard</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">최적화 · 메쉬 합치기</span>
+          <div class="seg" id="merge">
+            <button data-v="on" aria-pressed="true">켜기</button>
+            <button data-v="off">끄기</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">최적화 · 실시간 그림자</span>
+          <div class="seg" id="shadow">
+            <button data-v="on">켜기</button>
+            <button data-v="off" aria-pressed="true">끄기</button>
+          </div>
+        </div>
+        <button class="bench" id="bench">⏱ 부하 테스트</button>
+      </footer>
+    </div>
+    <script type="module" src="/src/compare.js"></script>
+  </body>
+</html>

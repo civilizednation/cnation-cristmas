@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Builds the little Santa as an articulated hierarchy so it can be animated:
 //
@@ -10,17 +11,39 @@ import * as THREE from 'three';
 //
 // Every coordinate below is written in root space (the rest pose) and converted
 // to the parent's local space by `attach`, so parts can be tuned in one frame.
+//
+// Options let the same model be built for a close-up showcase or for a game:
+//   detail:   'high' | 'medium' | 'low'   – how finely curved surfaces are split
+//   material: 'physical' | 'standard'     – clear-coated toy gloss, or cheaper PBR
+//   merge:    true                        – one mesh (draw call) per moving part
 
-const material = (color, roughness = 0.3, extra = {}) => new THREE.MeshPhysicalMaterial({
-  color,
-  roughness,
-  metalness: 0,
-  clearcoat: 0.45,
-  clearcoatRoughness: 0.23,
-  ...extra,
-});
+export const DETAIL = {
+  high: { sphere: [40, 28], lathe: 64, tubeRadial: 12, belt: 96, brim: 128, hat: [96, 36], curve: 12, bevel: 4 },
+  medium: { sphere: [20, 14], lathe: 28, tubeRadial: 8, belt: 48, brim: 56, hat: [40, 18], curve: 6, bevel: 3 },
+  low: { sphere: [12, 9], lathe: 16, tubeRadial: 6, belt: 28, brim: 32, hat: [24, 12], curve: 4, bevel: 2 },
+};
 
-function createMaterials() {
+const PART_NAMES = {
+  body: 'Body', head: 'Head', leftArm: 'Left arm', rightArm: 'Right arm', leftFoot: 'Left foot', rightFoot: 'Right foot',
+};
+
+/** Finds the animated parts of a Santa (also works on clones). */
+export function getSantaParts(root) {
+  const parts = {};
+  for (const [key, name] of Object.entries(PART_NAMES)) parts[key] = root.getObjectByName(name);
+  return parts;
+}
+
+function createMaterials(type = 'physical') {
+  const physical = type === 'physical';
+  const material = (color, roughness = 0.3, extra = {}) => {
+    if (physical) {
+      return new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.23, ...extra });
+    }
+    // Without a clear coat, a slightly lower roughness keeps the toy-like shine.
+    const { clearcoat = 0.45, metalness = 0 } = extra;
+    return new THREE.MeshStandardMaterial({ color, roughness: roughness * (1 - clearcoat * 0.35), metalness });
+  };
   return {
     red: material(0xc80c13, 0.27, { clearcoat: 0.85 }),
     brightRed: material(0xe52b23, 0.25, { clearcoat: 0.9 }),
@@ -31,7 +54,7 @@ function createMaterials() {
     black: material(0x151417, 0.23, { clearcoat: 0.8 }),
     bootShine: material(0x383638, 0.32),
     belt: material(0x1b1718, 0.32, { clearcoat: 0.52 }),
-    gold: new THREE.MeshPhysicalMaterial({ color: 0xf6bc55, metalness: 0.83, roughness: 0.22, clearcoat: 0.5 }),
+    gold: material(0xf6bc55, 0.22, { metalness: 0.83, clearcoat: 0.5 }),
     glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   };
 }
@@ -57,7 +80,7 @@ function smoothProfile(keys, u) {
 // down to the right. Cross sections are oval at the brim (to match the head)
 // and become round towards the tip, and the bend is wide enough that the tube
 // never folds through itself.
-function createHatGeometry() {
+function createHatGeometry([rings, sides]) {
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 2.98, 0.03),
     new THREE.Vector3(0, 3.36, 0.0),
@@ -73,8 +96,6 @@ function createHatGeometry() {
   const widthKeys = [[0, 0.8], [0.14, 0.76], [0.3, 0.62], [0.47, 0.45], [0.62, 0.33], [0.8, 0.22], [1, 0.07]];
   const depthKeys = [[0, 0.59], [0.14, 0.58], [0.3, 0.52], [0.47, 0.41], [0.62, 0.31], [0.8, 0.21], [1, 0.07]];
 
-  const rings = 96;
-  const sides = 36;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -115,10 +136,11 @@ function createHatGeometry() {
   return { geometry, tip: curve.getPointAt(1) };
 }
 
-export function createSanta({ shadows = true } = {}) {
-  const m = createMaterials();
+export function createSanta({ shadows = true, detail = 'high', material = 'physical', merge = false } = {}) {
+  const d = DETAIL[detail] || DETAIL.high;
+  const m = createMaterials(material);
   const origins = new WeakMap();
-  const sphere = new THREE.SphereGeometry(1, 40, 28);
+  const sphere = new THREE.SphereGeometry(1, d.sphere[0], d.sphere[1]);
 
   const root = new THREE.Group();
   root.name = 'Little Santa';
@@ -160,15 +182,15 @@ export function createSanta({ shadows = true } = {}) {
   }
 
   function lathe(name, points, mat, zScale, parent) {
-    const geometry = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 64);
+    const geometry = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), d.lathe);
     const mesh = absoluteMesh(name, geometry, mat, parent);
     mesh.scale.z = zScale;
     return mesh;
   }
 
-  function ring(name, points, radius, mat, parent, segments = 96) {
+  function ring(name, points, radius, mat, parent, segments) {
     const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), true, 'centripetal');
-    return absoluteMesh(name, new THREE.TubeGeometry(curve, segments, radius, 12, true), mat, parent);
+    return absoluteMesh(name, new THREE.TubeGeometry(curve, segments, radius, d.tubeRadial, true), mat, parent);
   }
 
   const body = pivot('Body', root, [0, 0.45, 0]);
@@ -195,7 +217,7 @@ export function createSanta({ shadows = true } = {}) {
     const a = (i / 48) * Math.PI * 2;
     beltPath.push([1.096 * Math.cos(a), 0.87, 0.825 * Math.sin(a)]);
   }
-  ring('Black belt', beltPath, 0.105, m.belt, body);
+  ring('Black belt', beltPath, 0.105, m.belt, body, d.belt);
 
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.47, 0.08), m.gold);
   buckle.name = 'Golden belt buckle';
@@ -240,7 +262,7 @@ export function createSanta({ shadows = true } = {}) {
   beardShape.bezierCurveTo(0.87, 2.03, 0.82, 2.25, 0.65, 2.28);
   beardShape.bezierCurveTo(0.35, 2.3, -0.35, 2.3, -0.65, 2.28);
   const beard = new THREE.Mesh(new THREE.ExtrudeGeometry(beardShape, {
-    depth: 0.13, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.15, bevelSegments: 4, curveSegments: 12, steps: 1,
+    depth: 0.13, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.15, bevelSegments: d.bevel, curveSegments: d.curve, steps: 1,
   }), m.fur);
   beard.name = 'Sculpted pointed beard';
   attach(head, beard, [0, 0, 0.58]);
@@ -263,7 +285,7 @@ export function createSanta({ shadows = true } = {}) {
   ellipsoid('Cherry red nose', m.brightRed, [0, 2.45, 1.0], [0.17, 0.16, 0.16], head);
 
   // ── Hat ─────────────────────────────────────────────────────────────────
-  const hat = createHatGeometry();
+  const hat = createHatGeometry(d.hat);
   absoluteMesh('Floppy red Santa hat', hat.geometry, m.brightRed, head);
 
   const brimPath = [];
@@ -271,9 +293,48 @@ export function createSanta({ shadows = true } = {}) {
     const a = (i / 64) * Math.PI * 2;
     brimPath.push([0.8 * Math.cos(a), 3.0 - 0.05 * Math.cos(a), 0.585 * Math.sin(a) + 0.03]);
   }
-  ring('Thick white hat brim', brimPath, 0.205, m.fur, head, 128);
+  ring('Thick white hat brim', brimPath, 0.205, m.fur, head, d.brim);
   ellipsoid('Fluffy hat pompom', m.fur, [hat.tip.x + 0.03, hat.tip.y - 0.07, hat.tip.z], [0.27, 0.26, 0.27], head);
 
-  root.userData.parts = { body, head, leftArm, rightArm, leftFoot, rightFoot };
+  if (merge) {
+    const merged = material === 'physical'
+      ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.23 })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27 });
+    for (const part of [body, head, leftArm, rightArm, leftFoot, rightFoot]) mergeMeshes(part, merged, shadows);
+    sphere.dispose();
+  }
   return root;
+}
+
+// Bakes every mesh directly under `group` into one geometry, with each original
+// material's colour stored per vertex, so the whole part is a single draw call.
+function mergeMeshes(group, material, shadows) {
+  const meshes = group.children.filter(child => child.isMesh);
+  if (meshes.length === 0) return;
+  const geometries = meshes.map(mesh => {
+    mesh.updateMatrix();
+    const geometry = new THREE.BufferGeometry();
+    const source = mesh.geometry;
+    geometry.setAttribute('position', source.attributes.position.clone());
+    geometry.setAttribute('normal', source.attributes.normal.clone());
+    const count = source.attributes.position.count;
+    geometry.setIndex(source.index ? source.index.clone() : Array.from({ length: count }, (_, i) => i));
+    geometry.applyMatrix4(mesh.matrix);
+    const { r, g, b } = mesh.material.color;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geometry;
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(geometries, false), material);
+  mesh.name = `${group.name} (merged)`;
+  mesh.castShadow = shadows;
+  mesh.receiveShadow = shadows;
+  for (const old of meshes) {
+    group.remove(old);
+    if (old.geometry.type !== 'SphereGeometry') old.geometry.dispose();
+    old.material.dispose();
+  }
+  geometries.forEach(geometry => geometry.dispose());
+  group.add(mesh);
 }

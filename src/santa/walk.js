@@ -1,3 +1,5 @@
+import { getSantaParts } from './createSanta.js';
+
 // Slow, toy-like waddle for a Santa built by createSanta().
 //
 // Feet move linearly backwards while planted and arc forwards while lifted, so
@@ -7,9 +9,9 @@ const STRIDE = 0.17; // half of the step length, in model units
 const LIFT = 0.13;
 const CYCLE = 1.6; // seconds per full left+right step at cadence 1
 
-export function createWalkAnimator(santa, { cadence = 1 } = {}) {
-  const { body, head, leftArm, rightArm, leftFoot, rightFoot } = santa.userData.parts;
-  let phase = 0;
+export function createWalkAnimator(santa, { cadence = 1, phase: startPhase = 0 } = {}) {
+  const { body, head, leftArm, rightArm, leftFoot, rightFoot } = getSantaParts(santa);
+  let phase = startPhase % (Math.PI * 2);
   let time = 0;
   let amount = 0; // 0 = standing, 1 = walking
 

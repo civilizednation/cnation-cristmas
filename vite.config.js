@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         demo: resolve(import.meta.dirname, 'demo.html'),
+        compare: resolve(import.meta.dirname, 'compare.html'),
       },
     },
   },
